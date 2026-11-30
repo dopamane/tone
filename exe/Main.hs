@@ -24,7 +24,7 @@ main = do
   when (smpCnt > fromIntegral (maxBound :: Word32)) $
     fail $ "sample count out of range: " ++ show smpCnt
   let sound = tone (fromIntegral sr) (a / 100) (p / (2 * pi)) f
-  BS.putStr $ runPut $ putRap $ wav sr $ take (fromIntegral smpCnt) sound
+  either fail (BS.putStr . runPut) $ putRap $ wav sr $ take (fromIntegral smpCnt) sound
 
 prefs' :: ParserPrefs
 prefs' = prefs $ showHelpOnError <> showHelpOnEmpty
@@ -42,7 +42,7 @@ parser = (,,,,)
   <*> argument auto (metavar "DBL" <> help "frequency Hz")
 
 wav :: Word32 -> Tone -> Rap
-wav sr sound = [Stanza "RIFF" "WAVE"
+wav sr sound = Stanza "RIFF" "WAVE"
   [ Verse "fmt " $ runPut $ do
     putWord16le 0x0001
     putWord16le 1
@@ -51,7 +51,7 @@ wav sr sound = [Stanza "RIFF" "WAVE"
     putWord16le 2
     putWord16le 16
     putWord16le 0
-  , Verse "data" $ runPut $ foldMap (putInt16le . denorm) sound]]
+  , Verse "data" $ runPut $ foldMap (putInt16le . denorm) sound]
 
 denorm :: Double -> Int16
 denorm d
