@@ -50,7 +50,7 @@ parser = (,,,,,,)
 encodeTone :: Word16 -> Word32 -> Word16 -> [Double] -> Either String ByteString
 encodeTone chs sr bps io = fmap runPut $ putRap <=< toRap $ Wav [Fmt f, Aud io]
   where
-   f=Format{ccode=1,nchans=chs,sampRate=sr,avgBytesPerSec=sr*fromIntegral l,balign=chs*l
-    ,bitsPerSamp=bps,extraFmt=Nothing}
+   f=Format{ccode=1,nchans=chs,sampRate=sr,avgBytesPerSec=fromIntegral chs*sr*fromIntegral l
+    ,balign=chs*l,bitsPerSamp=bps,extraFmt=Nothing}
     where
       l=bps`div`8
