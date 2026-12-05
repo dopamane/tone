@@ -2,10 +2,11 @@ module Main (main) where
 
 import Control.Monad
 import Data.Binary.Put
+import Data.ByteString.Lazy (ByteString)
 import qualified Data.ByteString.Lazy as BS
-import Data.Int
 import Data.Rap
 import Data.Version
+import Data.Wav
 import Data.Word
 import Options.Applicative
 import Paths_tone
@@ -24,7 +25,7 @@ main = do
   when (smpCnt > fromIntegral (maxBound :: Word32)) $
     fail $ "sample count out of range: " ++ show smpCnt
   let sound = tone (fromIntegral sr) (a / 100) (p / (2 * pi)) f
-  either fail (BS.putStr . runPut) $ putRap $ wav sr $ take (fromIntegral smpCnt) sound
+  either fail BS.putStr $ encodeTone sr $ take (fromIntegral smpCnt) sound
 
 prefs' :: ParserPrefs
 prefs' = prefs $ showHelpOnError <> showHelpOnEmpty
@@ -41,26 +42,11 @@ parser = (,,,,)
       <> showDefault <> help "phase offset rads")
   <*> argument auto (metavar "DBL" <> help "frequency Hz")
 
-wav :: Word32 -> Tone -> Rap
-wav sr sound = Stanza "RIFF" "WAVE"
-  [ Verse "fmt " $ runPut $ do
-    putWord16le 0x0001
-    putWord16le 1
-    putWord32le sr
-    putWord32le $ sr * 2
-    putWord16le 2
-    putWord16le 16
-    putWord16le 0
-  , Verse "data" $ runPut $ foldMap (putInt16le . denorm) sound]
+encodeTone :: Word32 -> Tone -> Either String ByteString
+encodeTone sr t = fmap runPut $ putRap =<< toRap (wav sr t)
 
-denorm :: Double -> Int16
-denorm d
-  | d > 0 = fromIntegral $ min (maxb :: Integer) $ round (d * maxb)
-  | d < 0 = fromIntegral $ max (minb :: Integer) $ negate $ round (d * minb)
-  | otherwise = 0
-
-maxb :: Num a => a
-maxb = fromIntegral (maxBound :: Int16)
-
-minb :: Num a => a
-minb = fromIntegral (minBound :: Int16)
+wav :: Word32 -> Tone -> Wav
+wav sr t = Wav [Fmt f, Aud t]
+  where
+   f=Format{ccode=1,nchans=1,sampRate=sr,avgBytesPerSec=sr*2,balign=2
+    ,bitsPerSamp=16,extraFmt=Nothing}

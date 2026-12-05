@@ -37,8 +37,8 @@ executable tone
     bytestring,
     optparse-applicative,
     rap,
-    tone
-
+    tone,
+    wav
 
 test-suite test
   default-language: Haskell2010
